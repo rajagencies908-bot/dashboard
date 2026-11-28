@@ -215,8 +215,8 @@ function addSalesSampleButton(){
   wrap.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 12px';
   const a=document.createElement('a');
   a.id='downloadSalesSample';
-  a.href='sales-sample.xlsx';
-  a.download='sales-sample.xlsx';
+  a.href='daily-sales-sample.csv';
+  a.download='daily-sales-sample.csv';
   a.textContent='Download Sales Sample';
   a.style.cssText='display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:9px;background:#eef2ff;color:#4338ca;font-weight:700;text-decoration:none;border:1px solid #c7d2fe;cursor:pointer';
   const note=document.createElement('span');
