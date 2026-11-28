@@ -215,7 +215,8 @@ function addSalesSampleButton(){
   wrap.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 12px';
   const a=document.createElement('a');
   a.id='downloadSalesSample';
-  a.href='daily-sales-sample.csv';
+  const sampleCsv = "DocDate,Code,PartyName,SM,City,State,MainGrp,ItemGroup,ItemCode,Description,HSNCode,Quantity,Rate,Taxable,Amt,Stores,Area,Pincode,Division,Order\r\n";
+  a.href=URL.createObjectURL(new Blob([sampleCsv],{type:'text/csv;charset=utf-8'}));
   a.download='daily-sales-sample.csv';
   a.textContent='Download Sales Sample';
   a.style.cssText='display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:9px;background:#eef2ff;color:#4338ca;font-weight:700;text-decoration:none;border:1px solid #c7d2fe;cursor:pointer';
