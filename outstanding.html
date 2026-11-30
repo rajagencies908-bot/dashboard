@@ -133,6 +133,8 @@
     <label>Outstanding Date</label>
     <input id="outstandingDate" type="date" required>
     <label>CSV File</label>
+    <button type="button" class="btn light" id="downloadOutstandingSample" onclick="downloadOutstandingSample()">Download Sample CSV</button>
+    <small>Use all 18 sample columns. Missing or duplicate columns will block upload.</small>
     <input id="csvFile" type="file" accept=".csv,text/csv" required>
     <div class="actions"><button type="button" class="btn light" id="cancelUpload">Cancel</button><button type="submit" class="btn primary">Upload</button></div>
   </form>
@@ -144,7 +146,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script src="config.js"></script>
-<script src="outstanding.js?v=20260922-role-sidebar"></script>
+<script src="outstanding.js?v=20261130-sample-v1"></script>
 <script src="dashboard-nav.js?v=20260926b"></script>
 </body>
 </html>

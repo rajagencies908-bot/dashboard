@@ -3502,71 +3502,71 @@ async function load() {
    CSV UPLOAD
 ========================================================= */
 
-function parseCsv(file) {
+const OUTSTANDING_CSV_COLUMNS = [
+  'Party','Balance','15','30','45','60','75','90','120','150',
+  'PDC','SM','GrpName','Division','Area','Order','City','Pincode'
+];
 
-  return new Promise(
-    (resolve, reject) => {
-
-      Papa.parse(
-        file,
-        {
-
-          header:
-            true,
-
-          skipEmptyLines:
-            true,
-
-          transformHeader:
-            header =>
-              String(
-                header
-              ).trim(),
-
-          complete(result) {
-
-            if (
-              result.errors &&
-              result.errors.length
-            ) {
-
-              const serious =
-                result.errors.find(
-                  error =>
-                    error.type !==
-                    'FieldMismatch'
-                );
-
-              if (serious) {
-
-                reject(
-                  new Error(
-                    serious.message
-                  )
-                );
-
-                return;
-              }
-            }
-
-            resolve(
-              result.data ||
-              []
-            );
-          },
-
-          error(error) {
-
-            reject(
-              error
-            );
-          }
-        }
-      );
-    }
-  );
+function downloadOutstandingSample() {
+  const blob = new Blob([OUTSTANDING_CSV_COLUMNS.join(',') + '\r\n'],
+    {type: 'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'outstanding-sample.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function validateOutstandingCsv(result) {
+  if (result.errors?.length) {
+    throw new Error('CSV error: ' + result.errors[0].message);
+  }
+  const records = result.data || [];
+  const headers = (records[0] || []).map(v => String(v).trim());
+  const missing = OUTSTANDING_CSV_COLUMNS.filter(h => !headers.includes(h));
+  const duplicates = headers.filter((h, i) => headers.indexOf(h) !== i);
+  const extra = headers.filter(h => !OUTSTANDING_CSV_COLUMNS.includes(h));
+  if (missing.length || duplicates.length || extra.length) {
+    throw new Error([
+      missing.length ? 'Missing columns: ' + missing.join(', ') : '',
+      duplicates.length ? 'Duplicate columns: ' + duplicates.join(', ') : '',
+      extra.length ? 'Unexpected columns: ' + extra.join(', ') : ''
+    ].filter(Boolean).join(' | '));
+  }
+  return records.slice(1).map((values, i) => {
+    if (values.length !== headers.length) {
+      throw new Error('Data row ' + (i+1) + ': incorrect number of columns.');
+    }
+    const row = Object.fromEntries(headers.map((h,j) => [h, values[j]]));
+    if (!String(row.Party || '').trim()) {
+      throw new Error('Data row ' + (i+1) + ': Party is required.');
+    }
+    for (const h of OUTSTANDING_CSV_COLUMNS.slice(1,11)) {
+      const value = String(row[h] ?? '').trim();
+      if ((h === 'Balance' && !value) || (value && !Number.isFinite(Number(value.replace(/,/g,''))))) {
+        throw new Error('Data row ' + (i+1) + ': invalid ' + h + ' amount.');
+      }
+    }
+    return row;
+  });
+}
+
+function parseCsv(file) {
+  return new Promise((resolve, reject) => {
+    Papa.parse(file, {
+      header: false,
+      skipEmptyLines: 'greedy',
+      complete(result) {
+        try { resolve(validateOutstandingCsv(result)); }
+        catch (error) { reject(error); }
+      },
+      error: reject
+    });
+  });
+}
 
 /* =========================================================
    MAP CSV TO DATABASE
