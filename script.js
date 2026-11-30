@@ -73,6 +73,48 @@ searchState.compareMonths = '';
 
 let columns = [];
 let months = [];
+const rajFinancialMonths = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+let rajMonthSummaryReady = false;
+let rajMonthCheckBusy = false;
+
+function rajAvailableSalesMonths(summaryResult){
+  const monthly = summaryResult?.monthly;
+  if(!monthly || typeof monthly !== 'object') throw new Error('Monthly sales summary unavailable');
+  return rajFinancialMonths.filter(month => {
+    const stats = monthly[month] || {};
+    return ['Qty','Taxable','Sale','ProductsSold','CustomersBilled'].some(key => Number(stats[key] || 0) !== 0);
+  });
+}
+
+function rajApplyAvailableSalesMonths(summaryResult){
+  const next = rajAvailableSalesMonths(summaryResult);
+  rajMonthSummaryReady = true;
+  if(next.join('|') === months.join('|')) return;
+  months = next;
+  selected.month = selected.month.filter(m => months.includes(m));
+  selected.compareMonths = selected.compareMonths.filter(m => months.includes(m));
+  buildMonths();
+  buildComparisonControls();
+  updateMonthLabel();
+  updateCompareLabel();
+}
+
+// Only reload when the unfiltered cache reveals a changed month list.
+async function rajCheckForNewSalesMonth(){
+  if(!rajMonthSummaryReady || rajMonthCheckBusy || document.hidden) return;
+  rajMonthCheckBusy = true;
+  try {
+    const result = await rpc('raj_dashboard_open_summary_v8', {});
+    if(rajAvailableSalesMonths(result).join('|') !== months.join('|')) {
+      await loadDashboard(false);
+    }
+  } catch(error) {
+    console.warn('Automatic month check:', error);
+  } finally {
+    rajMonthCheckBusy = false;
+  }
+}
+
 
 let page = 1;
 let totalPages = 1;
@@ -4004,9 +4046,13 @@ async function loadDashboard(
       && !(dashboardArgs.p_search || '').trim();
 
     rajSalesLoading('Loading sales summary...');
+    const openSummary = await rpc('raj_dashboard_open_summary_v8', {});
+    rajApplyAvailableSalesMonths(openSummary);
+    // Recompute arguments if a deleted month was removed from selection.
+    const currentDashboardArgs = args();
     const summaryResult = isPlainAllData
-      ? await rpc('raj_dashboard_open_summary_v8', {})
-      : await rpc('raj_dashboard_summary_v5', dashboardArgs);
+      ? openSummary
+      : await rpc('raj_dashboard_summary_v5', currentDashboardArgs);
 
     if(loading){
       loading.textContent = 'Updating table… Please wait';
@@ -4024,7 +4070,7 @@ async function loadDashboard(
       : await rpc(
           'raj_dashboard_rows_v5',
           {
-            ...dashboardArgs,
+            ...currentDashboardArgs,
             p_page: page,
             p_page_size: Number(el('pageSize') ? el('pageSize').value : 25)
           }
@@ -4260,11 +4306,11 @@ document.addEventListener(
 
       /* FAST STARTUP: do not call raj_dashboard_schema here.
          That RPC was timing out before the dashboard could even open.
-         The current date-wise Sales dashboard uses the fixed financial-year
-         month set below. Detail columns are optional at startup and can stay
+         Available months are discovered from the unfiltered sales cache.
+         No fixed active month list is needed. Detail columns are optional at startup and can stay
          empty; the fast V8 summary/month cards do not depend on schema. */
       columns = [];
-      months = ['Apr','May','Jun','Jul','Aug','Sep'];
+      months = [];
 
 
       if(el('tableHead')){
@@ -4503,7 +4549,8 @@ document.addEventListener(
          already refreshed on demand when the user opens it. */
 
       await loadDashboard(false);
-
+      window.setInterval(rajCheckForNewSalesMonth, 60000);
+      document.addEventListener('visibilitychange', rajCheckForNewSalesMonth);
 
       /* ACTUAL COMPARE MONTH */
 
