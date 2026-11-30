@@ -3517,8 +3517,10 @@ function downloadOutstandingSample() {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+
+document.getElementById('downloadOutstandingSample').addEventListener('click', downloadOutstandingSample);
 
 function validateOutstandingCsv(result) {
   if (result.errors?.length) {
