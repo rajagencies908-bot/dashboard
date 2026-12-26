@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-fast-moving="true">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAJ Agencies | Fast Moving Items</title>
+<link rel="stylesheet" href="fast-moving.css?v=20261226">
+<link rel="stylesheet" href="admin-reports.css?v=20261226">
+</head>
+<body>
+<div id="gate" role="status" aria-live="polite" class="gate">Checking Admin access…</div>
+<div id="app" hidden>
+  <aside class="side">
+    <div class="brand"><img src="raj-logo.jpg.jpg" alt="RAJ"><div><strong>RAJ AGENCIES</strong><small>Sales & Distribution</small></div></div>
+    <nav><a href="index.html">Sales Dashboard</a><a href="outstanding.html">Outstanding Dashboard</a><a href="daily-sales.html">Daily Sales</a><a href="stock.html">Stock Analysis</a><a class="active" href="fast-moving.html" aria-current="page">Fast Moving Items</a></nav>
+  </aside>
+  <main>
+    <header><div><p class="eyebrow">SALES INTELLIGENCE</p><h1>Fast Moving Items</h1><p>Rank products using uploaded Daily Sales data.</p></div><button id="export" class="raj-export-btn">Export to Excel</button></header>
+    <section class="panel filters">
+      <div class="fields">
+        <label>From Date<input type="date" id="from"></label>
+        <label>To Date<input type="date" id="to"></label>
+        <label>Company<select id="company"><option value="">All Companies</option></select></label>
+        <label>Item search<input type="search" id="search" placeholder="Item code or description"></label>
+      </div>
+      <div class="range"><button type="button" data-days="all" class="active">All Data</button><button type="button" data-days="30">Last 30 Days</button><button type="button" data-days="60">Last 60 Days</button><button type="button" data-days="90">Last 90 Days</button><button type="button" id="apply">Apply Dates</button><button type="button" id="refresh">Refresh</button></div>
+      <p id="period" class="muted">Loading available sales dates…</p>
+    </section>
+    <div class="kpis">
+      <div><span>Calendar Days</span><strong id="days">—</strong></div>
+      <div><span>Matching Items</span><strong id="items">—</strong></div>
+      <div><span>Total Net Qty</span><strong id="qty">—</strong></div>
+      <div><span>Total Net Amount (Amt)</span><strong id="amt">—</strong></div>
+    </div>
+    <section class="panel">
+      <div class="table-top"><div><h2>Item Ranking</h2><p class="muted">Daily average = total ÷ calendar days. Monthly average = daily average × 30.</p></div><div class="rank-tools"><div class="seg" aria-label="Ranking method"><button id="rankQty" class="active" aria-pressed="true">Qty Wise</button><button id="rankAmt" aria-pressed="false">Amount Wise</button></div><label>Show<select id="top"><option value="all">All Items</option><option>10</option><option>20</option><option>50</option><option>100</option></select></label></div></div>
+      <p id="status" aria-live="polite" class="muted">Loading…</p>
+      <div class="table-wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+      <div class="pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="admin-reports.js?v=20261226"></script>
+<script src="fast-moving.js?v=20261226"></script>
+</body>
+</html>

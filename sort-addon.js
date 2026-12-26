@@ -939,6 +939,7 @@ function rajProductMonthTaxable(
 ============================================================ */
 
 async function rajLoadProductAnalysis(){
+  window.RajAdminReports?.register("groupSummaryBody",null);
 
   const body =
     document.getElementById(

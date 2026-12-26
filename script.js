@@ -2603,6 +2603,7 @@ function renderRows(rows){
 ===================================================== */
 
 async function loadGroupSummary(){
+  window.RajAdminReports?.register('groupSummaryBody',()=>[]);
 
   const body =
     el('groupSummaryBody');
@@ -2895,6 +2896,14 @@ async function loadGroupSummary(){
         }
       );
 
+    window.RajAdminReports?.register('groupSummaryBody',()=>{
+      const headings=[viewName,...analysisMonths.flatMap(m=>[m+' Taxable Sale',...(showMonthlyCustomers?[m+' Customers Billed']:[]),...(showMonthlyParts?[m+' Part Nos. Sold']:[])]),'Avg Taxable Sale',...(showMonthlyCustomers?['Avg Customers Billed']:[]),'Qty','Total Taxable Sale','Products Sold','Total Customers Billed','Records'];
+      return [headings,...totalData.map(row=>{
+        const stats=monthMaps.map(map=>map.get(String(row.label))||{taxable:0,customers:0,parts:0});
+        const avg=k=>stats.length?stats.reduce((sum,r)=>sum+Number(r[k]||0),0)/stats.length:0;
+        return [row.label,...stats.flatMap(r=>[r.taxable,...(showMonthlyCustomers?[r.customers]:[]),...(showMonthlyParts?[r.parts]:[])]),avg('taxable'),...(showMonthlyCustomers?[avg('customers')]:[]),Number(row.qty||0),Number(row.taxable||0),Number(row.productsSold||0),Number(row.customersBilled??row.customersbilled??0),Number(row.records||0)];
+      })];
+    });
     const analysisTotalPages =
       Math.max(1, Math.ceil(totalData.length / analysisPageSize));
 
@@ -3654,6 +3663,12 @@ function renderBudget(){
   }
 
 
+  const allBudget=[...budgetRows];
+  const showTotals=multiSelected||!selected.month.length;
+  window.RajAdminReports?.register('budgetTableBody',()=>[
+    ['SM','Customer / Party','Target','OD',...showMonths.flatMap(m=>[m+' Sales',m+' Budget',m+' Diff']),...(showTotals?['Total Sales','Total Budget','Total Diff','Achievement %','Status']:[])],
+    ...allBudget.map(r=>[r.SalesMan??'',r.Party??'',r.Target??'',r.Order??'',...showMonths.flatMap(m=>{const [b,s,d]=budgetMonthMap[m];return [Number(r[s]||0),Number(r[b]||0),Number(r[d]||0)];}),...(showTotals?[Number(r.SelectedSales||0),Number(r.SelectedBudget||0),Number(r.Difference||0),Number(r.AchievementPct||0),r.BudgetStatus??'']:[])])
+  ]);
   const totalPagesBudget =
 
     Math.max(
@@ -4212,6 +4227,29 @@ async function loadDashboard(
     );
 
 
+    const exportArgs=JSON.parse(JSON.stringify(currentDashboardArgs));
+    const exportColumns=[...columns];
+    const exportMonthColumns=activeAverageMonths().map(monthAmountColumn).filter(Boolean);
+    window.RajAdminReports?.register('tableBody',async()=>{
+      const report=[exportColumns.concat('Avg Sale')];
+      const size=500;let expected=null;
+      for(let p=1;;p++){
+        const result=await rpc(isPlainAllData?'raj_dashboard_open_rows_v8':'raj_dashboard_rows_v5',
+          {...(isPlainAllData?{}:exportArgs),p_page:p,p_page_size:size});
+        if(!result||!Array.isArray(result.rows))throw Error('Sales records could not be loaded.');
+        if(p===1)expected=Number(result.totalRows??result.rows.length);
+        if(Number(result.totalRows??expected)!==expected)throw Error('Sales data changed during export. Refresh and try again.');
+        for(const r of result.rows){
+          const values=exportColumns.map(c=>/Qty|Taxable|Amt|Sale$/.test(c)?Number(r[c]||0):r[c]??'');
+          const avg=exportMonthColumns.length?exportMonthColumns.reduce((sum,c)=>sum+Number(r[c]||0),0)/exportMonthColumns.length:0;
+          report.push([...values,avg]);
+        }
+        if(p>=Number(result.totalPages||1))break;
+        if(!result.rows.length||p>=10000)throw Error('Incomplete Sales export. Please use a narrower filter.');
+      }
+      if(report.length-1!==expected)throw Error('Incomplete Sales export. Please use a narrower filter.');
+      return report;
+    });
     renderRows(
       rowsResult?.rows
       ||

@@ -1,0 +1,5 @@
+[data-raj-admin-report][hidden]{display:none!important}
+.raj-export-btn{border:1px solid #15803d;background:#15803d;color:#fff;border-radius:8px;padding:9px 13px;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.raj-export-btn:hover{background:#166534}
+.raj-export-btn:disabled{opacity:.6;cursor:wait}
+.raj-export-bar{display:flex;justify-content:flex-end;margin:8px 0}

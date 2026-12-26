@@ -1924,6 +1924,7 @@ function renderDetails(data) {
     ]
   ];
 
+  window.RajAdminReports?.register('customerDetails',()=>[columns.map(c=>c[1]),...list.map(row=>columns.map(([key,label,numeric])=>numeric?num(row[key]):row[key]??''))]);
   container.innerHTML = `
 
     <table>
